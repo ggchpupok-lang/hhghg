@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Trader</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --primary-dark: #5A52D3;
+            --secondary: #FF6584;
+            --success: #4CAF50;
+            --danger: #F44336;
+            --warning: #FF9800;
+            --dark: #1A1A2E;
+            --darker: #16213E;
+            --light: #F5F5F5;
+            --gray: #8A8A8E;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--dark) 0%, var(--darker) 100%);
+            color: var(--light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 20px 15px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(108, 99, 255, 0.3);
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .balance {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 5px;
+            margin-bottom: 25px;
+        }
+
+        .nav-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .nav-tab.active {
+            background: var(--primary);
+            box-shadow: 0 4px 12px rgba(108, 99, 255, 0.3);
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .stock-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .stock-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .stock-item:hover {
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .stock-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stock-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .stock-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stock-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .stock-symbol {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .stock-price {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .price {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .change {
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .change.positive {
+            color: var(--success);
+        }
+
+        .change.negative {
+            color: var(--danger);
+        }
+
+        .chart-container {
+            height: 200px;
+            margin-top: 15px;
+        }
+
+        .portfolio-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .summary-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .summary-value {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 5px 0;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .portfolio-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .portfolio-item:last-child {
+            border-bottom: none;
+        }
+
+        .transaction-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+        }
+
+        .transaction-details {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .transaction-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .transaction-icon.buy {
+            background: rgba(76, 175, 80, 0.2);
+            color: var(--success);
+        }
+
+        .transaction-icon.sell {
+            background: rgba(244, 67, 54, 0.2);
+            color: var(--danger);
+        }
+
+        .transaction-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .transaction-type {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .transaction-date {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .transaction-amount {
+            font-weight: 600;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--darker);
+            border-radius: 20px;
+            padding: 25px;
+            width: 90%;
+            max-width: 400px;
+            transform: translateY(20px);
+            transition: var(--transition);
+        }
+
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--light);
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn-block {
+            width: 100%;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .notification.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">📈</div>
+                <div class="logo-text">Stock Trader</div>
+            </div>
+            <div class="user-info">
+                <span class="balance">$<span id="userBalance">0.00</span></span>
+            </div>
+        </div>
+
+        <div class="nav-tabs">
+            <div class="nav-tab active" data-tab="stocks">Акции</div>
+            <div class="nav-tab" data-tab="portfolio">Портфель</div>
+            <div class="nav-tab" data-tab="transactions">История</div>
+            <div class="nav-tab" data-tab="trade">Торговля</div>
+        </div>
+
+        <!-- Stocks Tab -->
+        <div class="tab-content active" id="stocks-tab">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Доступные акции</div>
+                    <div class="card-actions">
+                        <button class="btn btn-secondary" id="refreshStocks">
+                            <span>🔄</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="stock-list" id="stocksList">
+                    <!-- Stocks will be loaded here -->
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title" id="selectedStockName">KRP Corporation (KRP)</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="priceChart"></canvas>
+                </div>
+                <div class="card-actions" style="margin-top: 15px;">
+                    <button class="btn btn-primary" id="buySelectedStock">Купить</button>
+                    <button class="btn btn-danger" id="sellSelectedStock">Продать</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Portfolio Tab -->
+        <div class="tab-content" id="portfolio-tab">
+            <div class="portfolio-summary">
+                <div class="summary-item">
+                    <div class="summary-label">Общая стоимость</div>
+                    <div class="summary-value" id="totalPortfolioValue">$0.00</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-label">Прибыль/Убыток</div>
+                    <div class="summary-value" id="portfolioProfit">$0.00</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Ваши активы</div>
+                </div>
+                <div id="portfolioList">
+                    <!-- Portfolio items will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Tab -->
+        <div class="tab-content" id="transactions-tab">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">История операций</div>
+                </div>
+                <div class="transaction-list" id="transactionsList">
+                    <!-- Transactions will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Trade Tab -->
+        <div class="tab-content" id="trade-tab">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Быстрая торговля</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Выберите акцию</label>
+                    <select class="form-input" id="tradeStockSelect">
+                        <option value="KRP">KRP Corporation</option>
+                        <option value="CATS">Cat's Company</option>
+                        <option value="YOU">You? Inc</option>
+                        <option value="TECH">Tech Solutions</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Количество</label>
+                    <input type="number" class="form-input" id="tradeQuantity" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Текущая цена</label>
+                    <div class="form-input" id="tradeCurrentPrice">$0.10</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Общая стоимость</label>
+                    <div class="form-input" id="tradeTotalCost">$0.10</div>
+                </div>
+                <div class="card-actions" style="margin-top: 20px;">
+                    <button class="btn btn-primary btn-block" id="executeBuy">Купить</button>
+                    <button class="btn btn-danger btn-block" id="executeSell">Продать</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Баланс и пополнение</div>
+                </div>
+                <div class="card-actions" style="margin-top: 15px;">
+                    <button class="btn btn-success btn-block" id="depositBtn">Пополнить баланс</button>
+                    <button class="btn btn-secondary btn-block" id="withdrawBtn">Вывести средства</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buy/Sell Modal -->
+    <div class="modal" id="tradeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="tradeModalTitle">Купить акции</div>
+                <button class="close-modal" id="closeTradeModal">&times;</button>
+            </div>
+            <div id="tradeModalContent">
+                <!-- Content will be filled dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <span id="notificationText">Успешно!</span>
+    </div>
+
+    <script>
+        // Initialize Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        // Global variables
+        let userData = {
+            balance: 0,
+            portfolio: [],
+            transactions: []
+        };
+
+        let stocksData = [
+            { symbol: "KRP", name: "KRP Corporation", price: 0.1, change: 0, history: [] },
+            { symbol: "CATS", name: "Cat's Company", price: 0.1, change: 0, history: [] },
+            { symbol: "YOU", name: "You? Inc", price: 0.1, change: 0, history: [] },
+            { symbol: "TECH", name: "Tech Solutions", price: 0.1, change: 0, history: [] }
+        ];
+
+        let selectedStock = stocksData[0];
+        let priceChart = null;
+
+        // DOM elements
+        const userBalanceEl = document.getElementById('userBalance');
+        const stocksListEl = document.getElementById('stocksList');
+        const portfolioListEl = document.getElementById('portfolioList');
+        const transactionsListEl = document.getElementById('transactionsList');
+        const selectedStockNameEl = document.getElementById('selectedStockName');
+        const priceChartEl = document.getElementById('priceChart');
+        const totalPortfolioValueEl = document.getElementById('totalPortfolioValue');
+        const portfolioProfitEl = document.getElementById('portfolioProfit');
+        const tradeStockSelectEl = document.getElementById('tradeStockSelect');
+        const tradeQuantityEl = document.getElementById('tradeQuantity');
+        const tradeCurrentPriceEl = document.getElementById('tradeCurrentPrice');
+        const tradeTotalCostEl = document.getElementById('tradeTotalCost');
+        const tradeModalEl = document.getElementById('tradeModal');
+        const tradeModalTitleEl = document.getElementById('tradeModalTitle');
+        const tradeModalContentEl = document.getElementById('tradeModalContent');
+        const notificationEl = document.getElementById('notification');
+        const notificationTextEl = document.getElementById('notificationText');
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setupEventListeners();
+            simulateDataUpdates();
+        });
+
+        function initializeApp() {
+            // Load user data (in a real app, this would come from the bot)
+            loadUserData();
+            
+            // Generate initial price history
+            generateInitialPriceHistory();
+            
+            // Render initial data
+            renderStocks();
+            renderPortfolio();
+            renderTransactions();
+            updateTradeForm();
+            
+            // Initialize chart
+            initializeChart();
+            
+            // Select first stock by default
+            selectStock(stocksData[0]);
+        }
+
+        function setupEventListeners() {
+            // Tab navigation
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    switchTab(tabId);
+                });
+            });
+
+            // Stock selection
+            document.getElementById('buySelectedStock').addEventListener('click', function() {
+                openTradeModal('buy', selectedStock);
+            });
+
+            document.getElementById('sellSelectedStock').addEventListener('click', function() {
+                openTradeModal('sell', selectedStock);
+            });
+
+            // Trade form
+            tradeStockSelectEl.addEventListener('change', updateTradeForm);
+            tradeQuantityEl.addEventListener('input', updateTradeForm);
+
+            // Execute trade buttons
+            document.getElementById('executeBuy').addEventListener('click', function() {
+                const stockSymbol = tradeStockSelectEl.value;
+                const stock = stocksData.find(s => s.symbol === stockSymbol);
+                const quantity = parseInt(tradeQuantityEl.value);
+                executeTrade('buy', stock, quantity);
+            });
+
+            document.getElementById('executeSell').addEventListener('click', function() {
+                const stockSymbol = tradeStockSelectEl.value;
+                const stock = stocksData.find(s => s.symbol === stockSymbol);
+                const quantity = parseInt(tradeQuantityEl.value);
+                executeTrade('sell', stock, quantity);
+            });
+
+            // Deposit/Withdraw buttons
+            document.getElementById('depositBtn').addEventListener('click', function() {
+                showNotification('Функция пополнения баланса будет доступна в ближайшее время');
+            });
+
+            document.getElementById('withdrawBtn').addEventListener('click', function() {
+                showNotification('Функция вывода средств будет доступна в ближайшее время');
+            });
+
+            // Refresh stocks
+            document.getElementById('refreshStocks').addEventListener('click', function() {
+                simulatePriceUpdate();
+                showNotification('Котировки обновлены');
+            });
+
+            // Close modal
+            document.getElementById('closeTradeModal').addEventListener('click', function() {
+                closeTradeModal();
+            });
+
+            // Close modal when clicking outside
+            tradeModalEl.addEventListener('click', function(e) {
+                if (e.target === tradeModalEl) {
+                    closeTradeModal();
+                }
+            });
+        }
+
+        function switchTab(tabId) {
+            // Update active tab
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector(`.nav-tab[data-tab="${tabId}"]`).classList.add('active');
+
+            // Show active tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`${tabId}-tab`).classList.add('active');
+        }
+
+        function loadUserData() {
+            // In a real app, this would be fetched from the bot
+            // For demo purposes, we'll use mock data
+            userData = {
+                balance: 150.75,
+                portfolio: [
+                    { symbol: "KRP", name: "KRP Corporation", quantity: 50, avgPrice: 0.09, currentPrice: 0.1 },
+                    { symbol: "CATS", name: "Cat's Company", quantity: 30, avgPrice: 0.08, currentPrice: 0.1 },
+                    { symbol: "TECH", name: "Tech Solutions", quantity: 20, avgPrice: 0.11, currentPrice: 0.1 }
+                ],
+                transactions: [
+                    { id: 1, type: 'buy', symbol: 'KRP', quantity: 50, price: 0.09, total: 4.5, date: '2023-10-15 14:30' },
+                    { id: 2, type: 'buy', symbol: 'CATS', quantity: 30, price: 0.08, total: 2.4, date: '2023-10-16 10:15' },
+                    { id: 3, type: 'buy', symbol: 'TECH', quantity: 20, price: 0.11, total: 2.2, date: '2023-10-17 16:45' },
+                    { id: 4, type: 'sell', symbol: 'YOU', quantity: 10, price: 0.12, total: 1.2, date: '2023-10-18 11:20' }
+                ]
+            };
+
+            updateUserBalance();
+        }
+
+        function updateUserBalance() {
+            userBalanceEl.textContent = userData.balance.toFixed(2);
+        }
+
+        function renderStocks() {
+            stocksListEl.innerHTML = '';
+            
+            stocksData.forEach(stock => {
+                const changeClass = stock.change >= 0 ? 'positive' : 'negative';
+                const changeIcon = stock.change >= 0 ? '📈' : '📉';
+                
+                const stockItem = document.createElement('div');
+                stockItem.className = 'stock-item';
+                stockItem.setAttribute('data-symbol', stock.symbol);
+                stockItem.innerHTML = `
+                    <div class="stock-info">
+                        <div class="stock-icon" style="background: ${getStockColor(stock.symbol)}">
+                            ${stock.symbol.charAt(0)}
+                        </div>
+                        <div class="stock-details">
+                            <div class="stock-name">${stock.name}</div>
+                            <div class="stock-symbol">${stock.symbol}</div>
+                        </div>
+                    </div>
+                    <div class="stock-price">
+                        <div class="price">$${stock.price.toFixed(2)}</div>
+                        <div class="change ${changeClass}">
+                            ${changeIcon} ${Math.abs(stock.change).toFixed(2)}%
+                        </div>
+                    </div>
+                `;
+                
+                stockItem.addEventListener('click', () => selectStock(stock));
+                stocksListEl.appendChild(stockItem);
+            });
+        }
+
+        function selectStock(stock) {
+            selectedStock = stock;
+            selectedStockNameEl.textContent = `${stock.name} (${stock.symbol})`;
+            updateChart();
+            
+            // Highlight selected stock
+            document.querySelectorAll('.stock-item').forEach(item => {
+                item.style.background = item.getAttribute('data-symbol') === stock.symbol 
+                    ? 'rgba(108, 99, 255, 0.2)' 
+                    : 'rgba(255, 255, 255, 0.03)';
+            });
+        }
+
+        function renderPortfolio() {
+            portfolioListEl.innerHTML = '';
+            
+            if (userData.portfolio.length === 0) {
+                portfolioListEl.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--gray);">Портфель пуст</div>';
+                totalPortfolioValueEl.textContent = '$0.00';
+                portfolioProfitEl.textContent = '$0.00';
+                return;
+            }
+            
+            let totalValue = 0;
+            let totalCost = 0;
+            
+            userData.portfolio.forEach(item => {
+                const value = item.quantity * item.currentPrice;
+                const cost = item.quantity * item.avgPrice;
+                const profit = value - cost;
+                const profitPercent = (profit / cost) * 100;
+                
+                totalValue += value;
+                totalCost += cost;
+                
+                const portfolioItem = document.createElement('div');
+                portfolioItem.className = 'portfolio-item';
+                portfolioItem.innerHTML = `
+                    <div class="stock-info">
+                        <div class="stock-icon" style="background: ${getStockColor(item.symbol)}">
+                            ${item.symbol.charAt(0)}
+                        </div>
+                        <div class="stock-details">
+                            <div class="stock-name">${item.name}</div>
+                            <div class="stock-symbol">${item.quantity} акций</div>
+                        </div>
+                    </div>
+                    <div class="stock-price">
+                        <div class="price">$${value.toFixed(2)}</div>
+                        <div class="change ${profit >= 0 ? 'positive' : 'negative'}">
+                            ${profit >= 0 ? '📈' : '📉'} ${profitPercent.toFixed(2)}%
+                        </div>
+                    </div>
+                `;
+                
+                portfolioListEl.appendChild(portfolioItem);
+            });
+            
+            const totalProfit = totalValue - totalCost;
+            totalPortfolioValueEl.textContent = `$${totalValue.toFixed(2)}`;
+            portfolioProfitEl.textContent = `$${totalProfit.toFixed(2)}`;
+            portfolioProfitEl.style.color = totalProfit >= 0 ? 'var(--success)' : 'var(--danger)';
+        }
+
+        function renderTransactions() {
+            transactionsListEl.innerHTML = '';
+            
+            if (userData.transactions.length === 0) {
+                transactionsListEl.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--gray);">Нет операций</div>';
+                return;
+            }
+            
+            userData.transactions.forEach(transaction => {
+                const transactionItem = document.createElement('div');
+                transactionItem.className = 'transaction-item';
+                transactionItem.innerHTML = `
+                    <div class="transaction-details">
+                        <div class="transaction-icon ${transaction.type}">
+                            ${transaction.type === 'buy' ? '📈' : '📉'}
+                        </div>
+                        <div class="transaction-info">
+                            <div class="transaction-type">
+                                ${transaction.type === 'buy' ? 'Покупка' : 'Продажа'} ${transaction.symbol}
+                            </div>
+                            <div class="transaction-date">${transaction.date}</div>
+                        </div>
+                    </div>
+                    <div class="transaction-amount ${transaction.type === 'buy' ? 'negative' : 'positive'}">
+                        ${transaction.type === 'buy' ? '-' : '+'}$${transaction.total.toFixed(2)}
+                    </div>
+                `;
+                
+                transactionsListEl.appendChild(transactionItem);
+            });
+        }
+
+        function initializeChart() {
+            const ctx = priceChartEl.getContext('2d');
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Цена акции',
+                        data: [],
+                        borderColor: '#6C63FF',
+                        backgroundColor: 'rgba(108, 99, 255, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(26, 26, 46, 0.9)',
+                            titleColor: '#F5F5F5',
+                            bodyColor: '#F5F5F5',
+                            borderColor: '#6C63FF',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: false
+                        },
+                        y: {
+                            display: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#F5F5F5'
+                            }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'nearest'
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (!priceChart) return;
+            
+            // Update chart data with selected stock history
+            priceChart.data.labels = selectedStock.history.map((_, i) => i);
+            priceChart.data.datasets[0].data = selectedStock.history;
+            priceChart.data.datasets[0].borderColor = selectedStock.change >= 0 ? '#4CAF50' : '#F44336';
+            priceChart.data.datasets[0].backgroundColor = selectedStock.change >= 0 ? 
+                'rgba(76, 175, 80, 0.1)' : 'rgba(244, 67, 54, 0.1)';
+            
+            priceChart.update();
+        }
+
+        function openTradeModal(action, stock) {
+            tradeModalTitleEl.textContent = action === 'buy' ? 'Купить акции' : 'Продать акции';
+            
+            const maxQuantity = action === 'buy' ? 
+                Math.floor(userData.balance / stock.price) : 
+                (userData.portfolio.find(p => p.symbol === stock.symbol)?.quantity || 0);
+            
+            tradeModalContentEl.innerHTML = `
+                <div class="form-group">
+                    <label class="form-label">Акция</label>
+                    <div class="form-input">${stock.name} (${stock.symbol})</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Текущая цена</label>
+                    <div class="form-input">$${stock.price.toFixed(2)}</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Количество</label>
+                    <input type="number" class="form-input" id="modalQuantity" min="1" max="${maxQuantity}" value="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Общая стоимость</label>
+                    <div class="form-input" id="modalTotalCost">$${stock.price.toFixed(2)}</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Доступно: ${maxQuantity} акций</label>
+                </div>
+                <button class="btn ${action === 'buy' ? 'btn-primary' : 'btn-danger'} btn-block" id="confirmTrade">
+                    ${action === 'buy' ? 'Купить' : 'Продать'}
+                </button>
+            `;
+            
+            // Add event listeners for modal
+            document.getElementById('modalQuantity').addEventListener('input', function() {
+                const quantity = parseInt(this.value) || 0;
+                const total = quantity * stock.price;
+                document.getElementById('modalTotalCost').textContent = `$${total.toFixed(2)}`;
+            });
+            
+            document.getElementById('confirmTrade').addEventListener('click', function() {
+                const quantity = parseInt(document.getElementById('modalQuantity').value) || 0;
+                if (quantity > 0) {
+                    executeTrade(action, stock, quantity);
+                    closeTradeModal();
+                }
+            });
+            
+            tradeModalEl.classList.add('active');
+        }
+
+        function closeTradeModal() {
+            tradeModalEl.classList.remove('active');
+        }
+
+        function executeTrade(action, stock, quantity) {
+            const totalCost = quantity * stock.price;
+            
+            if (action === 'buy') {
+                if (userData.balance < totalCost) {
+                    showNotification('Недостаточно средств для покупки', 'error');
+                    return;
+                }
+                
+                // Update balance
+                userData.balance -= totalCost;
+                
+                // Update portfolio
+                const existingHolding = userData.portfolio.find(p => p.symbol === stock.symbol);
+                if (existingHolding) {
+                    // Update existing holding
+                    const totalQuantity = existingHolding.quantity + quantity;
+                    const totalValue = (existingHolding.quantity * existingHolding.avgPrice) + totalCost;
+                    existingHolding.avgPrice = totalValue / totalQuantity;
+                    existingHolding.quantity = totalQuantity;
+                } else {
+                    // Add new holding
+                    userData.portfolio.push({
+                        symbol: stock.symbol,
+                        name: stock.name,
+                        quantity: quantity,
+                        avgPrice: stock.price,
+                        currentPrice: stock.price
+                    });
+                }
+                
+                // Add transaction
+                userData.transactions.unshift({
+                    id: Date.now(),
+                    type: 'buy',
+                    symbol: stock.symbol,
+                    quantity: quantity,
+                    price: stock.price,
+                    total: totalCost,
+                    date: new Date().toLocaleString('ru-RU')
+                });
+                
+                showNotification(`Куплено ${quantity} акций ${stock.symbol}`);
+            } else {
+                // Sell action
+                const existingHolding = userData.portfolio.find(p => p.symbol === stock.symbol);
+                if (!existingHolding || existingHolding.quantity < quantity) {
+                    showNotification('Недостаточно акций для продажи', 'error');
+                    return;
+                }
+                
+                // Update balance
+                userData.balance += totalCost;
+                
+                // Update portfolio
+                if (existingHolding.quantity === quantity) {
+                    // Remove holding if selling all
+                    userData.portfolio = userData.portfolio.filter(p => p.symbol !== stock.symbol);
+                } else {
+                    // Reduce quantity
+                    existingHolding.quantity -= quantity;
+                }
+                
+                // Add transaction
+                userData.transactions.unshift({
+                    id: Date.now(),
+                    type: 'sell',
+                    symbol: stock.symbol,
+                    quantity: quantity,
+                    price: stock.price,
+                    total: totalCost,
+                    date: new Date().toLocaleString('ru-RU')
+                });
+                
+                showNotification(`Продано ${quantity} акций ${stock.symbol}`);
+            }
+            
+            // Update UI
+            updateUserBalance();
+            renderPortfolio();
+            renderTransactions();
+            
+            // Update stock price (simulate market impact)
+            simulateTradeImpact(stock, action, totalCost);
+        }
+
+        function updateTradeForm() {
+            const stockSymbol = tradeStockSelectEl.value;
+            const stock = stocksData.find(s => s.symbol === stockSymbol);
+            const quantity = parseInt(tradeQuantityEl.value) || 0;
+            const totalCost = quantity * stock.price;
+            
+            tradeCurrentPriceEl.textContent = `$${stock.price.toFixed(2)}`;
+            tradeTotalCostEl.textContent = `$${totalCost.toFixed(2)}`;
+        }
+
+        function generateInitialPriceHistory() {
+            stocksData.forEach(stock => {
+                // Generate 30 data points with some random variation
+                let currentPrice = 0.1;
+                stock.history = [currentPrice];
+                
+                for (let i = 1; i < 30; i++) {
+                    // Random price change between -2% and +2%
+                    const change = (Math.random() * 0.04) - 0.02;
+                    currentPrice = Math.max(0.01, currentPrice * (1 + change));
+                    stock.history.push(currentPrice);
+                }
+                
+                // Set current price as the last value
+                stock.price = currentPrice;
+                
+                // Calculate percentage change from first to last
+                const firstPrice = stock.history[0];
+                stock.change = ((currentPrice - firstPrice) / firstPrice) * 100;
+            });
+        }
+
+        function simulatePriceUpdate() {
+            // Simulate price changes for all stocks
+            stocksData.forEach(stock => {
+                // Random price change between -5% and +5%
+                const change = (Math.random() * 0.1) - 0.05;
+                const newPrice = Math.max(0.01, stock.price * (1 + change));
+                
+                // Update price and history
+                stock.price = newPrice;
+                stock.history.push(newPrice);
+                stock.history.shift(); // Remove oldest value
+                
+                // Recalculate change percentage
+                const firstPrice = stock.history[0];
+                stock.change = ((newPrice - firstPrice) / firstPrice) * 100;
+                
+                // Update portfolio current prices
+                userData.portfolio.forEach(item => {
+                    if (item.symbol === stock.symbol) {
+                        item.currentPrice = newPrice;
+                    }
+                });
+            });
+            
+            // Update UI
+            renderStocks();
+            renderPortfolio();
+            
+            // Update chart if selected stock changed
+            if (priceChart) {
+                updateChart();
+            }
+        }
+
+        function simulateTradeImpact(stock, action, volume) {
+            // Simulate market impact of large trades
+            const impact = (volume / 100) * 0.01; // Small impact based on trade volume
+            const multiplier = action === 'buy' ? 1 : -1;
+            const newPrice = Math.max(0.01, stock.price * (1 + (impact * multiplier)));
+            
+            // Update price
+            stock.price = newPrice;
+            stock.history.push(newPrice);
+            stock.history.shift();
+            
+            // Recalculate change percentage
+            const firstPrice = stock.history[0];
+            stock.change = ((newPrice - firstPrice) / firstPrice) * 100;
+            
+            // Update UI
+            renderStocks();
+            if (priceChart) {
+                updateChart();
+            }
+        }
+
+        function simulateDataUpdates() {
+            // Update prices every 10 seconds
+            setInterval(simulatePriceUpdate, 10000);
+        }
+
+        function getStockColor(symbol) {
+            const colors = {
+                'KRP': '#6C63FF',
+                'CATS': '#FF6584',
+                'YOU': '#4CAF50',
+                'TECH': '#FF9800'
+            };
+            return colors[symbol] || '#6C63FF';
+        }
+
+        function showNotification(message, type = 'success') {
+            notificationTextEl.textContent = message;
+            notificationEl.style.background = type === 'error' ? 'var(--danger)' : 'var(--primary)';
+            notificationEl.classList.add('show');
+            
+            setTimeout(() => {
+                notificationEl.classList.remove('show');
+            }, 3000);
+        }
+
+        // Send data to bot when needed
+        function sendDataToBot(data) {
+            if (tg && tg.sendData) {
+                tg.sendData(JSON.stringify(data));
+            }
+        }
+
+        // Handle data from bot
+        tg.onEvent('webAppDataReceived', (event) => {
+            const data = JSON.parse(event.data);
+            // Process data from bot
+            if (data.balance !== undefined) {
+                userData.balance = data.balance;
+                updateUserBalance();
+            }
+            
+            if (data.portfolio) {
+                userData.portfolio = data.portfolio;
+                renderPortfolio();
+            }
+            
+            if (data.transactions) {
+                userData.transactions = data.transactions;
+                renderTransactions();
+            }
+            
+            if (data.stocks) {
+                stocksData = data.stocks;
+                renderStocks();
+                
+                // Update selected stock if needed
+                const updatedStock = stocksData.find(s => s.symbol === selectedStock.symbol);
+                if (updatedStock) {
+                    selectStock(updatedStock);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
